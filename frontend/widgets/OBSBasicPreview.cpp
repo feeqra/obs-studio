@@ -1340,6 +1340,52 @@ void OBSBasicPreview::CropItem(const vec2 &pos)
 		pos3.y = br.y = max_y(pos3.y, minY);
 	}
 
+	Qt::KeyboardModifiers modifiers = QGuiApplication::keyboardModifiers();
+	if (modifiers & Qt::ShiftModifier) {
+		obs_source_t *source = obs_sceneitem_get_source(stretchItem);
+		uint32_t source_cx = obs_source_get_width(source);
+		uint32_t source_cy = obs_source_get_height(source);
+		float abs_scale_x = fabsf(scale.x);
+		float abs_scale_y = fabsf(scale.y);
+
+		if (source_cx > 0 && source_cy > 0 && abs_scale_x > 0.001f && abs_scale_y > 0.001f) {
+			float baseAspect = float(source_cx) / float(source_cy);
+			float new_vis_cx = (br.x - tl.x) / abs_scale_x;
+			float new_vis_cy = (br.y - tl.y) / abs_scale_y;
+
+			if (stretchHandle == ItemHandle::TopLeft || stretchHandle == ItemHandle::TopRight ||
+			    stretchHandle == ItemHandle::BottomLeft || stretchHandle == ItemHandle::BottomRight) {
+				float aspect = new_vis_cx / new_vis_cy;
+				if (aspect < baseAspect) {
+					new_vis_cx = new_vis_cy * baseAspect;
+					if (stretchFlags & ITEM_LEFT) tl.x = br.x - new_vis_cx * abs_scale_x;
+					else br.x = tl.x + new_vis_cx * abs_scale_x;
+				} else {
+					new_vis_cy = new_vis_cx / baseAspect;
+					if (stretchFlags & ITEM_TOP) tl.y = br.y - new_vis_cy * abs_scale_y;
+					else br.y = tl.y + new_vis_cy * abs_scale_y;
+				}
+			} else if (stretchHandle == ItemHandle::CenterLeft || stretchHandle == ItemHandle::CenterRight) {
+				new_vis_cy = new_vis_cx / baseAspect;
+				float new_h = new_vis_cy * abs_scale_y;
+				float delta_h = (br.y - tl.y) - new_h;
+				tl.y += delta_h * 0.5f;
+				br.y -= delta_h * 0.5f;
+			} else if (stretchHandle == ItemHandle::TopCenter || stretchHandle == ItemHandle::BottomCenter) {
+				new_vis_cx = new_vis_cy * baseAspect;
+				float new_w = new_vis_cx * abs_scale_x;
+				float delta_w = (br.x - tl.x) - new_w;
+				tl.x += delta_w * 0.5f;
+				br.x -= delta_w * 0.5f;
+			}
+
+			tl.x = max_x(tl.x, max_tl.x);
+			br.x = min_x(br.x, max_br.x);
+			tl.y = max_y(tl.y, max_tl.y);
+			br.y = min_y(br.y, max_br.y);
+		}
+	}
+
 	vec3 newPos = CalculateStretchPos(tl, br);
 
 	crop = startCrop;
