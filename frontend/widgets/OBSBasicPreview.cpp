@@ -1289,7 +1289,6 @@ void OBSBasicPreview::CropItem(const vec2 &pos)
 {
 	obs_bounds_type boundsType = obs_sceneitem_get_bounds_type(stretchItem);
 	uint32_t stretchFlags = (uint32_t)stretchHandle;
-	uint32_t align = obs_sceneitem_get_alignment(stretchItem);
 	vec3 tl, br, pos3;
 
 	vec3_zero(&tl);
@@ -1341,40 +1340,14 @@ void OBSBasicPreview::CropItem(const vec2 &pos)
 		pos3.y = br.y = max_y(pos3.y, minY);
 	}
 
-#define ALIGN_X (ITEM_LEFT | ITEM_RIGHT)
-#define ALIGN_Y (ITEM_TOP | ITEM_BOTTOM)
-	vec3 newPos;
-	vec3_zero(&newPos);
-
-	uint32_t align_x = (align & ALIGN_X);
-	uint32_t align_y = (align & ALIGN_Y);
-	if (align_x == (stretchFlags & ALIGN_X) && align_x != 0)
-		newPos.x = pos3.x;
-	else if (align & ITEM_RIGHT)
-		newPos.x = stretchItemSize.x;
-	else if (!(align & ITEM_LEFT))
-		newPos.x = stretchItemSize.x * 0.5f;
-
-	if (align_y == (stretchFlags & ALIGN_Y) && align_y != 0)
-		newPos.y = pos3.y;
-	else if (align & ITEM_BOTTOM)
-		newPos.y = stretchItemSize.y;
-	else if (!(align & ITEM_TOP))
-		newPos.y = stretchItemSize.y * 0.5f;
-#undef ALIGN_X
-#undef ALIGN_Y
+	vec3 newPos = CalculateStretchPos(tl, br);
 
 	crop = startCrop;
 
-	if (stretchFlags & ITEM_LEFT)
-		crop.left += int(std::round(tl.x / scale.x));
-	else if (stretchFlags & ITEM_RIGHT)
-		crop.right += int(std::round((stretchItemSize.x - br.x) / scale.x));
-
-	if (stretchFlags & ITEM_TOP)
-		crop.top += int(std::round(tl.y / scale.y));
-	else if (stretchFlags & ITEM_BOTTOM)
-		crop.bottom += int(std::round((stretchItemSize.y - br.y) / scale.y));
+	crop.left += int(std::round(tl.x / scale.x));
+	crop.right += int(std::round((stretchItemSize.x - br.x) / scale.x));
+	crop.top += int(std::round(tl.y / scale.y));
+	crop.bottom += int(std::round((stretchItemSize.y - br.y) / scale.y));
 
 	vec3_transform(&newPos, &newPos, &itemToScreen);
 	newPos.x = std::round(newPos.x);
